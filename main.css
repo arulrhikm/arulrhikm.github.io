@@ -502,6 +502,12 @@ object.cv-embed iframe {
   font-weight: 500;
 }
 
+.site-footer a.egg {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   body {

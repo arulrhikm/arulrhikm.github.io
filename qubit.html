@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Qubit vs Coin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, precise like a good lecture demo
+   IDEA a lab bench: the qubit as a sphere you push with gate buttons, a coin's shadow beside it
+   PICTURE draggable Bloch sphere with the stabilizer octahedron, the state arrow, its path and its coin shadow
+   COLOUR white / near-black; blue = Clifford & stabilizer, red = state & T, amber = classical coin, green = correlations
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: title row, sphere 60% left, gates + readout right; phone: title, sphere, gates, readout */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111318,#eceff4);--mute:light-dark(#596070,#9aa3b2);--rule:light-dark(#dfe3ea,#2a303a);--panel:light-dark(#f5f6f8,#151a22);--sph:light-dark(#e6eeff,#1a2436);--blue:light-dark(#0a5cff,#6f9bff);--red:light-dark(#e6261f,#ff6159);--amber:#ffb400;--amberInk:light-dark(#8a5c00,#ffc640);--green:light-dark(#00a05a,#35d08b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:1px solid var(--rule)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;max-width:24ch}
+h2{font-weight:800;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;max-width:30ch}
+p{margin:0 0 12px;max-width:66ch}
+.lede{font-size:17px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;margin-top:20px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#bloch{min-height:500px;background:var(--panel);border-radius:14px;cursor:grab}
+#bloch:active{cursor:grabbing}
+.hint{position:absolute;left:14px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.gates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.gates+.lab{margin-top:12px}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;border-radius:10px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 8px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:active{transform:translateY(1px)}
+.cl{border-color:color-mix(in srgb,var(--blue) 50%,transparent)}
+.cl:hover{background:color-mix(in srgb,var(--blue) 10%,var(--bg));border-color:var(--blue)}
+.tg{border-color:color-mix(in srgb,var(--red) 60%,transparent);color:var(--red)}
+.tg:hover{background:color-mix(in srgb,var(--red) 10%,var(--bg));border-color:var(--red)}
+.ms{border-color:color-mix(in srgb,var(--amber) 70%,transparent);color:var(--amberInk)}
+.lab{font-size:14px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.seq{display:flex;flex-wrap:wrap;gap:4px;min-height:28px;font-size:14px;font-weight:600}
+.chip{padding:1px 8px;border-radius:6px;background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.chip.t{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.chip.m{background:color-mix(in srgb,var(--amber) 30%,transparent);color:var(--amberInk)}
+.empty{color:var(--mute);font-weight:400}
+.amp{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:4px}
+.status{font-size:15px;padding:10px 12px;border-radius:10px;margin-top:10px}
+.status.stab{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.status.magic{background:color-mix(in srgb,var(--red) 12%,transparent)}
+.pbit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.track{position:relative;width:12px;height:118px;border-radius:6px;background:var(--rule);margin:10px 6px}
+.track i{position:absolute;left:50%;width:22px;height:22px;border-radius:50%;background:var(--amber);transform:translate(-50%,-50%);border:3px solid var(--panel);transition:top .3s}
+.track span{position:absolute;left:22px;font-size:13px;color:var(--mute);transform:translateY(-50%)}
+.pbit p{font-size:15px;margin:0}
+.big{font-size:22px;font-weight:800;color:var(--amberInk);font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{flex:1 1 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+.ctl{display:flex;align-items:center;gap:12px;font-weight:600;margin:4px 0 10px}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.5em;text-align:right}
+input[type=range]{flex:1;height:44px;accent-color:var(--red)}
+.rows{display:grid;gap:10px;margin:10px 0 14px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.row .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;min-width:3.5em;text-align:right}
+.bar{height:14px;border-radius:7px;background:var(--rule);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:7px;transition:width .2s}
+.paths{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px;font-size:15px}
+.paths li{display:flex;gap:10px;align-items:baseline}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;transform:translateY(1px)}
+#ph{min-height:330px;background:var(--panel);border-radius:14px}
+.minis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.minis .fig{min-height:230px;background:var(--panel);border-radius:14px}
+.minis .cap{position:absolute;top:10px;left:12px;font-size:14px;font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+sup{font-size:.7em}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:600}
+tr.hard td{background:color-mix(in srgb,var(--red) 8%,transparent)}
+.cost{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}#bloch{min-height:400px}}
+@media(max-width:600px){#bloch{min-height:350px}.row{grid-template-columns:minmax(0,1fr) auto}.row .bar{grid-column:1/-1;grid-row:2}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:400;text-align:left}}
+@media(prefers-reduced-motion:reduce){.track i,.bar b{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+<h1>What a qubit can reach that a coin can't</h1>
+<p class="lede">A classical computer can rotate one Bloch vector easily: it's three numbers. The real gap comes from three things: phase that cancels, correlations no single sphere shows, and gates that leave the stabilizer octahedron. Press the gates and watch where the state goes.</p>
+<div class="hero">
+  <div class="fig" id="bloch"><svg id="bs" aria-label="Bloch sphere with stabilizer octahedron"></svg><div class="hint">Drag to turn the sphere</div></div>
+  <div class="side">
+    <div class="panel">
+      <div class="lab">Clifford gates: stay on the octahedron</div>
+      <div class="gates" id="cliff"></div>
+      <div class="lab">Non-Clifford: leave it</div>
+      <div class="gates" id="tgates"></div>
+      <div class="lab" style="margin-top:12px">Circuit so far</div>
+      <div class="seq" id="seq"></div>
+      <div class="tools" style="margin-top:10px"><button id="undo">Undo</button><button id="reset">Reset to |0⟩</button></div>
+    </div>
+    <div class="panel">
+      <div class="lab">State</div>
+      <div class="amp" id="amp"></div>
+      <div class="nums" id="nums"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="panel pbit">
+      <div class="track" id="track"><span style="top:0">0</span><span style="top:100%">1</span><i id="dot"></i></div>
+      <div><div class="lab">What a coin can store</div><div class="big" id="p0"></div><p>A probabilistic bit only has this height (the amber shadow on the z-axis). Z, S and T don't move it at all, because they act on phase and a coin has nowhere to keep phase. H is what turns phase into odds you can measure.</p></div>
+    </div>
+  </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Amplitudes cancel; probabilities can only add</h2>
+<p>Run the same two-path experiment both ways. Classically you flip a fair coin, apply a phase (which does nothing to a coin), and flip again. Quantumly you apply H, then a phase φ on |1⟩, then H. Both have two paths from |0⟩ back to |0⟩. The coin adds their probabilities. The qubit adds their amplitudes first and squares afterwards.</p>
+<div class="two">
+  <div>
+    <div class="ctl"><label for="phi">Phase φ</label><input type="range" id="phi" min="0" max="6.2832" step="0.0436" value="3.1416"><output id="phiv"></output></div>
+    <ul class="paths">
+      <li><span class="sw" style="background:var(--blue)"></span><span>Path via |0⟩: amplitude ½. Coin probability ¼.</span></li>
+      <li><span class="sw" style="background:var(--red)"></span><span>Path via |1⟩: amplitude ½·e<sup>iφ</sup>. Coin probability ¼.</span></li>
+    </ul>
+    <div class="rows">
+      <div class="row"><span>Coin: P(0) = ¼ + ¼</span><div class="bar"><b id="bc" style="background:var(--amber)"></b></div><span class="v" id="vc"></span></div>
+      <div class="row"><span>Qubit: P(0) = |½ + ½e<sup>iφ</sup>|²</span><div class="bar"><b id="bq" style="background:var(--ink)"></b></div><span class="v" id="vq"></span></div>
+    </div>
+    <p class="note">At φ = π the two quantum paths cancel exactly and |0⟩ never shows up. No choice of non-negative probabilities can produce a zero from two non-zero paths. A classical simulator can still compute this by tracking the signed sum. The cost comes from how many paths there are to sum.</p>
+  </div>
+  <div class="fig" id="phfig"><svg id="ph" aria-label="Amplitude arrows in the complex plane"></svg></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Entangled qubits hide their state in correlations</h2>
+<p>Prepare cos θ|00⟩ + sin θ|11⟩. Each qubit's own Bloch vector shrinks toward the centre as θ grows. At θ = π/4 (a Bell pair) both spheres show a dot at the centre, yet the pair is in a pure state. A row of n Bloch spheres can only draw product states.</p>
+<div class="two">
+  <div>
+    <div class="ctl"><label for="th">θ</label><input type="range" id="th" min="0" max="0.7854" step="0.0087" value="0.5236"><output id="thv"></output></div>
+    <div class="minis">
+      <div class="fig"><svg id="e1"></svg><div class="cap">Qubit A alone</div></div>
+      <div class="fig"><svg id="e2"></svg><div class="cap">Qubit B alone</div></div>
+    </div>
+    <div class="rows">
+      <div class="row"><span>Local Bloch length |cos 2θ|</span><div class="bar"><b id="bl" style="background:var(--red)"></b></div><span class="v" id="vl"></span></div>
+      <div class="row"><span>⟨Z⊗Z⟩</span><div class="bar"><b id="bzz" style="background:var(--green)"></b></div><span class="v" id="vzz"></span></div>
+      <div class="row"><span>⟨X⊗X⟩ = sin 2θ</span><div class="bar"><b id="bxx" style="background:var(--green)"></b></div><span class="v" id="vxx"></span></div>
+    </div>
+  </div>
+  <div>
+    <div class="ctl"><label for="nq">Qubits n</label><input type="range" id="nq" min="1" max="64" step="1" value="30"><output id="nqv"></output></div>
+    <div class="lab">Real numbers needed to describe the state (bars on a log scale)</div>
+    <div class="rows" id="dims"></div>
+    <p class="note">The coin row is worth noticing: n coins also need about 2<sup>n</sup> numbers to write down their full distribution. A randomized algorithm never stores it, though. The machine is in one bitstring at a time, so you simulate it by following one path and flipping coins as you go. With amplitudes the paths interfere, so there's no single path to follow.</p>
+  </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Superposition and entanglement alone are still cheap to simulate</h2>
+<p>Classical simulation is easy on several islands. The hard region needs entanglement, magic and the absence of any other structure all at once. On the sphere above, the blue octahedron is the island for one qubit.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Circuit family</th><th>What it has</th><th>Best known classical cost</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td data-l="Family">Clifford only (H, S, CNOT)</td><td data-l="Has">Superposition, maximal entanglement, interference</td><td data-l="Cost" class="cost">poly(n)</td><td data-l="Why">Gottesman–Knill: track stabilizers, not amplitudes</td></tr>
+<tr><td data-l="Family">Clifford + t T gates</td><td data-l="Has">All of the above plus limited magic</td><td data-l="Cost" class="cost">poly(n)·2<sup>≈0.23t</sup></td><td data-l="Why">Stabilizer-rank sampling (Bravyi–Gosset 2016): cost grows with T-count, not n</td></tr>
+<tr><td data-l="Family">Low entanglement</td><td data-l="Has">Any gates, bond dimension χ</td><td data-l="Cost" class="cost">poly(n)·χ<sup>3</sup></td><td data-l="Why">Matrix product states and tensor networks (Vidal 2003)</td></tr>
+<tr><td data-l="Family">Matchgates</td><td data-l="Has">Nearest-neighbour free-fermion dynamics</td><td data-l="Cost" class="cost">poly(n)</td><td data-l="Why">Valiant 2002; Terhal–DiVincenzo 2002</td></tr>
+<tr class="hard"><td data-l="Family">Everything else</td><td data-l="Has">Entanglement + magic + no exploitable structure</td><td data-l="Cost" class="cost">~2<sup>n</sup></td><td data-l="Why">Believed hard; BPP ≠ BQP is unproven</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:14px">Conventions: each gate rotates the Bloch vector by angle θ about axis n, U = e<sup>−iθ n·σ/2</sup>, with global phase dropped. H is a π rotation about (x+z)/√2, S is π/2 about z, and T is π/4 about z.</p>
+<p class="note"><a href="index.html" style="color:inherit">← Back to the main site</a></p>
+</div></section>
+
+<script>
+{
+const PI=Math.PI,S2=Math.SQRT1_2;
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G={X:{n:[1,0,0],t:PI,c:1},Y:{n:[0,1,0],t:PI,c:1},Z:{n:[0,0,1],t:PI,c:1},H:{n:[S2,0,S2],t:PI,c:1},S:{n:[0,0,1],t:PI/2,c:1},'S†':{n:[0,0,1],t:-PI/2,c:1},T:{n:[0,0,1],t:PI/4,c:0},'T†':{n:[0,0,1],t:-PI/4,c:0}};
+function rot(n,t,v){const c=Math.cos(t),s=Math.sin(t),d=n[0]*v[0]+n[1]*v[1]+n[2]*v[2];const x=[n[1]*v[2]-n[2]*v[1],n[2]*v[0]-n[0]*v[2],n[0]*v[1]-n[1]*v[0]];return [0,1,2].map(i=>v[i]*c+x[i]*s+n[i]*d*(1-c))}
+function proj(p,a,e){const x1=p[0]*Math.cos(a)-p[1]*Math.sin(a),y1=p[0]*Math.sin(a)+p[1]*Math.cos(a);return {X:y1,U:p[2]*Math.cos(e)-x1*Math.sin(e),D:x1*Math.cos(e)+p[2]*Math.sin(e)}}
+function snap(v){const m=Math.hypot(...v)||1;return v.map(x=>{x/=m;for(const t of [0,1,-1,S2,-S2,.5,-.5])if(Math.abs(x-t)<1e-9)return t;return x})}
+const fx=(x,d=3)=>(Math.abs(x)<5*10**-(d+1)?0:x).toFixed(d);
+const AX=[[0,0,1,'|0⟩'],[0,0,-1,'|1⟩'],[1,0,0,'|+⟩'],[-1,0,0,'|−⟩'],[0,1,0,'|+i⟩'],[0,-1,0,'|−i⟩']];
+
+function drawSphere(svg,o){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const R=Math.max(36,Math.min(W,H)/2-(o.small?30:52)),cx=W/2,cy=H/2+(o.small?10:0);
+  const P=p=>{const q=proj(p,o.a,o.e);return {x:cx+R*q.X,y:cy-R*q.U,d:q.D}};
+  const L=(p,q)=>`M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+  const segs=pts=>{let f='',b='';for(let i=0;i+1<pts.length;i++){const A=pts[i],B=pts[i+1];if(!A||!B)continue;const p=P(A),q=P(B);if(p.d+q.d>=-1e-9)f+=L(p,q);else b+=L(p,q)}return [f,b]};
+  const circ=(u,v)=>{const a=[];for(let k=0;k<=96;k++){const t=k/96*2*PI;a.push([0,1,2].map(i=>Math.cos(t)*u[i]+Math.sin(t)*v[i]))}return segs(a)};
+  const rings=[circ([1,0,0],[0,1,0]),circ([1,0,0],[0,0,1]),circ([0,1,0],[0,0,1])];
+  const axes=[[1,0,0],[0,1,0],[0,0,1]].map(u=>segs([u.map(x=>-x*1.12),[0,0,0],u.map(x=>x*1.12)]));
+  let back='',front='';
+  rings.forEach((r,i)=>{back+=`<path d="${r[1]}" stroke="var(--mute)" stroke-opacity=".35" stroke-dasharray="3 4" fill="none"/>`;front+=`<path d="${r[0]}" stroke="var(--mute)" stroke-opacity="${i?.35:.6}" fill="none"/>`});
+  axes.forEach(r=>{back+=`<path d="${r[1]}" stroke="var(--mute)" stroke-opacity=".45" stroke-dasharray="2 4"/>`;front+=`<path d="${r[0]}" stroke="var(--mute)" stroke-opacity=".7"/>`});
+  let faces='';
+  if(o.octa){
+    const V=AX.map(v=>v.slice(0,3));
+    for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){if(i>>1===j>>1)continue;const s=segs([V[i],V[j]]);back+=`<path d="${s[1]}" stroke="var(--blue)" stroke-opacity=".4" stroke-dasharray="4 4" stroke-width="1.5"/>`;front+=`<path d="${s[0]}" stroke="var(--blue)" stroke-width="2"/>`}
+    for(const sx of [1,-1])for(const sy of [1,-1])for(const sz of [1,-1]){if(proj([sx,sy,sz],o.a,o.e).D<=0)continue;const p=[[sx,0,0],[0,sy,0],[0,0,sz]].map(P);faces+=`<path d="M${p.map(q=>q.x.toFixed(1)+' '+q.y.toFixed(1)).join('L')}Z" fill="var(--blue)" fill-opacity=".07"/>`}
+    V.forEach(v=>{const p=P(v);front+=`<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--blue)" fill-opacity="${p.d<0?.45:1}"/>`});
+  }
+  if(o.trail){const s=segs(o.trail);back+=`<path d="${s[1]}" stroke="var(--red)" stroke-opacity=".3" stroke-width="2" stroke-dasharray="3 3" fill="none"/>`;front+=`<path d="${s[0]}" stroke="var(--red)" stroke-opacity=".55" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
+  const r=o.r,c=P([0,0,0]),t=P(r),len=Math.hypot(...r);
+  let top='';
+  if(o.shadow){const z=P([0,0,r[2]]);top+=`<path d="${L(t,z)}" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${z.x}" cy="${z.y}" r="7" fill="var(--amber)" stroke="var(--bg)" stroke-width="2"/>`}
+  if(len>.03)top+=`<path d="${L(c,t)}" stroke="var(--red)" stroke-width="3.5" stroke-linecap="round" opacity="${t.d<0?.7:1}"/>`;
+  top+=`<circle cx="${t.x}" cy="${t.y}" r="${o.small?6:8}" fill="var(--red)" stroke="var(--bg)" stroke-width="2.5" opacity="${t.d<-.05?.75:1}"/>`;
+  const labs=(o.labels?AX:AX.slice(0,2)).map(v=>{const p=P(v.slice(0,3).map(x=>x*1.24));return `<text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="${o.small?14:16}" font-weight="600" fill="var(--ink)" fill-opacity="${p.d<0?.55:1}" style="paint-order:stroke;stroke:var(--panel);stroke-width:4px">${v[3]}</text>`}).join('');
+  svg.innerHTML=`<defs><radialGradient id="${o.id}g" cx="36%" cy="30%" r="78%"><stop offset="0" style="stop-color:var(--bg)"/><stop offset="1" style="stop-color:var(--sph)"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${o.id}g)" stroke="var(--mute)" stroke-opacity=".5"/>${back}${faces}${front}${top}${labs}`;
+}
+
+/* ---------- main sphere ---------- */
+let st={r:[0,0,1],seq:[],trail:[[0,0,1]],hist:[]};
+const view={a:-0.6,e:0.36};
+let busy=false,queue=[],anim=null,animOn=false;
+function drawMain(){const a=anim;drawSphere($('bs'),{id:'m',r:a?a.r:st.r,trail:a?st.trail.concat(a.pts):st.trail,octa:1,labels:1,shadow:1,a:view.a,e:view.e});pbit(a?a.r:st.r)}
+function pbit(r){const p0=(1+r[2])/2;$('dot').style.top=((1-p0)*100)+'%';$('p0').textContent='P(0) = '+fx(p0)}
+function phaseStr(phi){const k=phi/(PI/4),kr=Math.round(k);if(Math.abs(k-kr)<1e-6)return ['','e<sup>iπ/4</sup>','i','e<sup>3iπ/4</sup>','−','e<sup>−3iπ/4</sup>','−i','e<sup>−iπ/4</sup>'][((kr%8)+8)%8];return `e<sup>i·${(phi*180/PI).toFixed(0)}°</sup>`}
+function readout(){
+  const r=st.r,th=Math.acos(Math.max(-1,Math.min(1,r[2]))),phi=Math.atan2(r[1],r[0]);
+  const a=Math.cos(th/2),b=Math.sin(th/2);let s;
+  if(b<1e-9)s='|0⟩';else if(a<1e-9)s='|1⟩';else{const ph=phaseStr(phi),neg=ph==='−'||ph==='−i',mag=fx(b);const term=ph===''||ph==='−'?mag:(ph==='i'||ph==='−i')?mag+'i':ph+'·'+mag;s=`${fx(a)}|0⟩ ${neg?'−':'+'} ${term}|1⟩`}
+  $('amp').innerHTML=s;
+  const nc=st.seq.filter(g=>G[g]&&G[g].c).length,nt=st.seq.filter(g=>G[g]&&!G[g].c).length;
+  $('nums').innerHTML=`<span>Bloch (${fx(r[0],2)}, ${fx(r[1],2)}, ${fx(r[2],2)})</span><span>Clifford ${nc}</span><span>T-count ${nt}</span>`;
+  const mx=Math.max(...r.map(Math.abs)),F=(1+mx)/2,el=$('status');
+  if(mx>1-1e-6){el.className='status stab';el.textContent='On an octahedron vertex, so this is a stabilizer state. Clifford gates only move between these 6 points, which is why a classical computer can track them with a few bits (Gottesman–Knill).'}
+  else{el.className='status magic';el.textContent=`Off the octahedron, so this is a magic state. Its best overlap with any stabilizer state is ${fx(F)}. One qubit is still just three numbers. Across many entangled qubits, the best classical simulators pay exponentially in the number of T gates.`}
+  $('seq').innerHTML=st.seq.length?st.seq.map(g=>`<span class="chip${g[0]==='M'?' m':G[g].c?'':' t'}">${g}</span>`).join(''):'<span class="empty">Empty, at |0⟩</span>';
+}
+function render(){drawMain();readout()}
+function gate(name){
+  if(busy){queue.push(name);return}
+  const g=G[name];st.hist.push({r:st.r,sl:st.seq.length,tl:st.trail.length});
+  const r0=st.r,N=30,pts=[];for(let k=1;k<=N;k++)pts.push(rot(g.n,g.t*k/N,r0));
+  const r1=snap(pts[N-1]);st.seq.push(name);
+  const finish=()=>{st.r=r1;st.trail.push(...pts.slice(0,N-1),r1);busy=false;render();if(queue.length)gate(queue.shift())};
+  if(reduce||!animOn){finish();return}
+  busy=true;const t0=performance.now(),dur=520;
+  const step=now=>{const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2,k=Math.max(1,Math.round(e*N));anim={r:rot(g.n,g.t*e,r0),pts:pts.slice(0,k)};drawMain();if(u<1)requestAnimationFrame(step);else{anim=null;finish()}};
+  requestAnimationFrame(step);
+}
+function measure(){
+  if(busy)return;const p0=(1+st.r[2])/2,out=Math.random()<p0?0:1;
+  st.hist.push({r:st.r,sl:st.seq.length,tl:st.trail.length});
+  st.r=out?[0,0,-1]:[0,0,1];st.seq.push('M→'+out);st.trail.push(null,st.r);render();
+}
+$('cliff').innerHTML=['H','S','S†','X','Y','Z'].map(g=>`<button class="cl" data-g="${g}">${g}</button>`).join('');
+$('tgates').innerHTML=['T','T†'].map(g=>`<button class="tg" data-g="${g}">${g}</button>`).join('')+'<button class="ms" id="meas" style="grid-column:span 2">Measure Z</button>';
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>gate(b.dataset.g)));
+$('meas').addEventListener('click',measure);
+$('undo').addEventListener('click',()=>{if(busy||!st.hist.length)return;const h=st.hist.pop();st.r=h.r;st.seq.length=h.sl;st.trail.length=h.tl;render()});
+$('reset').addEventListener('click',()=>{if(busy)return;queue=[];st={r:[0,0,1],seq:[],trail:[[0,0,1]],hist:[]};render()});
+const bs=$('bs');let drag=null;
+bs.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};bs.setPointerCapture(e.pointerId)});
+bs.addEventListener('pointermove',e=>{if(!drag)return;view.a-=(e.clientX-drag.x)*0.01;view.e=Math.max(-1.4,Math.min(1.4,view.e+(e.clientY-drag.y)*0.01));drag={x:e.clientX,y:e.clientY};drawMain()});
+bs.addEventListener('pointerup',()=>{drag=null});
+bs.addEventListener('pointercancel',()=>{drag=null});
+['H','T','H'].forEach(gate);animOn=true;
+
+/* ---------- interference ---------- */
+function piStr(x){const k=x/PI;if(Math.abs(k)<.01)return '0';if(Math.abs(k-1)<.01)return 'π';if(Math.abs(k-2)<.01)return '2π';return k.toFixed(2)+'π'}
+function drawPh(){
+  const svg=$('ph'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const phi=+$('phi').value,R=Math.min(W*0.4,(H-56)/2),cx=W/2,cy=H/2+6;
+  const P=(re,im)=>[cx+R*re,cy-R*im];
+  const a=P(0,0),b=P(.5,0),c=P(.5+.5*Math.cos(phi),.5*Math.sin(phi));
+  const ln=(p,q,col,w)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const head=(p,q,col)=>{const dx=q[0]-p[0],dy=q[1]-p[1],m=Math.hypot(dx,dy);if(m<14)return '';const ux=dx/m,uy=dy/m,s=11;return `<path d="M${q[0]} ${q[1]}L${q[0]-s*ux+s*.55*uy} ${q[1]-s*uy-s*.55*ux}L${q[0]-s*ux-s*.55*uy} ${q[1]-s*uy+s*.55*ux}Z" fill="${col}"/>`};
+  const res=Math.hypot(.5+.5*Math.cos(phi),.5*Math.sin(phi));
+  svg.innerHTML=`<line x1="${cx-R*1.15}" y1="${cy}" x2="${cx+R*1.15}" y2="${cy}" stroke="var(--rule)"/><line x1="${cx}" y1="${cy-R*1.15}" x2="${cx}" y2="${cy+R*1.15}" stroke="var(--rule)"/>
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--mute)" stroke-opacity=".4" stroke-dasharray="3 4"/>
+  <text x="${cx+R*1.15}" y="${cy-8}" text-anchor="end" font-size="14" fill="var(--mute)">Re</text><text x="${cx+8}" y="${cy-R*1.15+12}" font-size="14" fill="var(--mute)">Im</text>
+  ${res>.03?ln(a,c,'var(--ink)',5)+head(a,c,'var(--ink)'):`<circle cx="${a[0]}" cy="${a[1]}" r="6" fill="var(--ink)"/>`}
+  ${ln(a,b,'var(--blue)',3.5)}${head(a,b,'var(--blue)')}${ln(b,c,'var(--red)',3.5)}${head(b,c,'var(--red)')}
+  <text x="16" y="26" font-size="14" font-weight="600" fill="var(--ink)">Sum of amplitudes: length ${fx(res)}, so P(0) = ${fx(res*res)}</text>`;
+  $('phiv').textContent='φ = '+piStr(phi);
+  $('bc').style.width='50%';$('vc').textContent='0.500';
+  $('bq').style.width=(res*res*100)+'%';$('vq').textContent=fx(res*res);
+}
+$('phi').addEventListener('input',drawPh);
+
+/* ---------- entanglement ---------- */
+function drawEnt(){
+  const th=+$('th').value,c2=Math.cos(2*th),s2=Math.sin(2*th);
+  ['e1','e2'].forEach(id=>drawSphere($(id),{id,r:[0,0,c2],small:1,a:-0.6,e:0.3}));
+  $('thv').textContent='θ = '+(th/PI).toFixed(3)+'π';
+  $('bl').style.width=(Math.abs(c2)*100)+'%';$('vl').textContent=fx(c2);
+  $('bzz').style.width='100%';$('vzz').textContent='1.000';
+  $('bxx').style.width=(s2*100)+'%';$('vxx').textContent=fx(s2);
+}
+$('th').addEventListener('input',drawEnt);
+function big(v){if(v<1e6)return Math.round(v).toLocaleString('en-US');const e=Math.floor(Math.log10(v));return (v/10**e).toFixed(1)+'×10<sup>'+e+'</sup>'}
+function bytes(n){const lg=4+n,u=['B','KiB','MiB','GiB','TiB','PiB','EiB','ZiB','YiB'],i=Math.min(8,Math.floor(lg/10));return 2**(lg-10*i)+' '+u[i]}
+function drawDims(){
+  const n=+$('nq').value,max=65;
+  const rows=[['n Bloch spheres (product states only)',2*n,'var(--blue)'],['n coins, full distribution',2**n-1,'var(--amber)'],['n qubits, full pure state',2**(n+1)-2,'var(--red)']];
+  $('dims').innerHTML=rows.map(r=>`<div class="row"><span>${r[0]}</span><div class="bar"><b style="width:${Math.max(1.5,Math.log2(r[1]+1)/max*100)}%;background:${r[2]}"></b></div><span class="v">${big(r[1])}</span></div>`).join('')+`<div class="row"><span>Memory for the state vector (16 bytes per amplitude)</span><div class="bar"><b style="width:${Math.max(1.5,(n+4)/(max+4)*100)}%;background:var(--ink)"></b></div><span class="v">${bytes(n)}</span></div>`;
+  $('nqv').textContent='n = '+n;
+}
+$('nq').addEventListener('input',drawDims);
+
+const ro=new ResizeObserver(()=>{drawMain();drawPh();drawEnt()});
+[$('bs'),$('ph'),$('e1')].forEach(el=>ro.observe(el));
+render();drawPh();drawEnt();drawDims();
+}
+</script>
+</body>
+</html>

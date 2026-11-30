@@ -39,3 +39,15 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+// Easter egg: type "qubit" anywhere (outside a text field) to open the Bloch sphere page.
+(function () {
+  var word = 'qubit', typed = '';
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-word.length);
+    if (typed === word) window.location.href = 'qubit.html';
+  });
+})();

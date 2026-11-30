@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html publications.html main.css site.js media cv _site/
-          cp projects.html education.html courses.html blog.html _site/ 2>/dev/null || true
+          cp projects.html education.html courses.html blog.html qubit.html _site/ 2>/dev/null || true
           cp arul_rhik_mazumder_cv.tex _site/
 
       - name: Upload Pages artifact
